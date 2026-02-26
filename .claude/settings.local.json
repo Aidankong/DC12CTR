@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find /home/luxsan_aard/workspace/STM32/MotorControl/DC12CTR -type f -name \"*.c\" -o -name \"*.h\" -o -name \"*.ioc\" -o -name \"*.txt\" 2>/dev/null | head -50)",
+      "Bash(/home/luxsan_aard/STM32CubeMX/STM32CubeMX -q /home/luxsan_aard/workspace/STM32/MotorControl/DC12CTR/cube_headless.txt)",
+      "Bash(cmake --preset Debug)",
+      "Bash(cmake --build /home/luxsan_aard/workspace/STM32/MotorControl/DC12CTR/build/Debug)",
+      "Bash(arm-none-eabi-size /home/luxsan_aard/workspace/STM32/MotorControl/DC12CTR/build/Debug/DC12CTR.elf)",
+      "Bash(ls -lh /home/luxsan_aard/workspace/STM32/MotorControl/DC12CTR/build/Debug/DC12CTR.*)",
+      "Bash(ls -la /home/luxsan_aard/workspace/STM32/MotorControl/DC12CTR/build/Debug/*.bin 2>/dev/null || echo \"No .bin file found\")",
+      "Bash(arm-none-eabi-size /home/luxsan_aard/workspace/STM32/MotorControl/DC12CTR/build/DC12CTR.elf 2>/dev/null)",
+      "Bash(cmake --build build/Debug 2>&1 | tail -20)",
+      "Bash(cmake --build build/Debug 2>&1)",
+      "Bash(cat > /home/luxsan_aard/workspace/STM32/MotorControl/DC12CTR/cube_headless.txt << 'EOF'\nconfig load /home/luxsan_aard/workspace/STM32/MotorControl/DC12CTR/DC12CTR.ioc\nproject generate\nexit\nEOF)"
+    ]
+  }
+}
