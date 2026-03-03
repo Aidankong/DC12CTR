@@ -57,16 +57,48 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define PWM_Pin GPIO_PIN_6
-#define PWM_GPIO_Port GPIOA
-#define FR_Pin GPIO_PIN_0
-#define FR_GPIO_Port GPIOB
-#define BRK_Pin GPIO_PIN_1
-#define BRK_GPIO_Port GPIOB
-#define FWD_TRIG_Pin GPIO_PIN_3
-#define FWD_TRIG_GPIO_Port GPIOB
-#define REV_TRIG_Pin GPIO_PIN_4
-#define REV_TRIG_GPIO_Port GPIOB
+#define PWM_M3_Pin GPIO_PIN_0
+#define PWM_M3_GPIO_Port GPIOA
+#define PWM_M2_Pin GPIO_PIN_1
+#define PWM_M2_GPIO_Port GPIOA
+#define LED1_Pin GPIO_PIN_4
+#define LED1_GPIO_Port GPIOA
+#define LED2_Pin GPIO_PIN_5
+#define LED2_GPIO_Port GPIOA
+#define LED3_Pin GPIO_PIN_7
+#define LED3_GPIO_Port GPIOA
+#define LED4_Pin GPIO_PIN_8
+#define LED4_GPIO_Port GPIOA
+#define PWM_M1_Pin GPIO_PIN_6
+#define PWM_M1_GPIO_Port GPIOA
+#define BRK_M1_Pin GPIO_PIN_1
+#define BRK_M1_GPIO_Port GPIOB
+#define FR_M1_Pin GPIO_PIN_0
+#define FR_M1_GPIO_Port GPIOB
+#define FR_M2_Pin GPIO_PIN_10
+#define FR_M2_GPIO_Port GPIOB
+#define BRK_M2_Pin GPIO_PIN_11
+#define BRK_M2_GPIO_Port GPIOB
+#define FR_M3_Pin GPIO_PIN_12
+#define FR_M3_GPIO_Port GPIOB
+#define BRK_M3_Pin GPIO_PIN_13
+#define BRK_M3_GPIO_Port GPIOB
+#define FAN_TRIG_Pin GPIO_PIN_14
+#define FAN_TRIG_GPIO_Port GPIOB
+#define FWD_TRIG_M1_Pin GPIO_PIN_3
+#define FWD_TRIG_M1_GPIO_Port GPIOB
+#define REV_TRIG_M1_Pin GPIO_PIN_4
+#define REV_TRIG_M1_GPIO_Port GPIOB
+#define FWD_TRIG_M2_Pin GPIO_PIN_5
+#define FWD_TRIG_M2_GPIO_Port GPIOB
+#define REV_TRIG_M2_Pin GPIO_PIN_6
+#define REV_TRIG_M2_GPIO_Port GPIOB
+#define PWM_FAN_Pin GPIO_PIN_7
+#define PWM_FAN_GPIO_Port GPIOB
+#define FWD_TRIG_M3_Pin GPIO_PIN_8
+#define FWD_TRIG_M3_GPIO_Port GPIOB
+#define REV_TRIG_M3_Pin GPIO_PIN_9
+#define REV_TRIG_M3_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 

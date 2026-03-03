@@ -50,17 +50,32 @@ void MX_GPIO_Init(void)
   __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOB, FR_Pin|BRK_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOA, LED1_Pin|LED2_Pin|LED3_Pin|LED4_Pin, GPIO_PIN_RESET);
 
-  /*Configure GPIO pins : FR_Pin BRK_Pin */
-  GPIO_InitStruct.Pin = FR_Pin|BRK_Pin;
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOB, FR_M1_Pin|BRK_M1_Pin|FR_M2_Pin|BRK_M2_Pin|FR_M3_Pin
+                          |BRK_M3_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pins : LED1_Pin LED2_Pin LED3_Pin LED4_Pin */
+  GPIO_InitStruct.Pin = LED1_Pin|LED2_Pin|LED3_Pin|LED4_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : FR_M1_Pin BRK_M1_Pin FR_M2_Pin BRK_M2_Pin FR_M3_Pin
+                           BRK_M3_Pin */
+  GPIO_InitStruct.Pin = FR_M1_Pin|BRK_M1_Pin|FR_M2_Pin|BRK_M2_Pin|FR_M3_Pin
+                          |BRK_M3_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : FWD_TRIG_Pin REV_TRIG_Pin */
-  GPIO_InitStruct.Pin = FWD_TRIG_Pin|REV_TRIG_Pin;
+  /*Configure GPIO pins : FAN_TRIG_Pin FWD_TRIG_M1_Pin REV_TRIG_M1_Pin FWD_TRIG_M2_Pin
+                           REV_TRIG_M2_Pin FWD_TRIG_M3_Pin REV_TRIG_M3_Pin */
+  GPIO_InitStruct.Pin = FAN_TRIG_Pin|FWD_TRIG_M1_Pin|REV_TRIG_M1_Pin|FWD_TRIG_M2_Pin
+                          |REV_TRIG_M2_Pin|FWD_TRIG_M3_Pin|REV_TRIG_M3_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
