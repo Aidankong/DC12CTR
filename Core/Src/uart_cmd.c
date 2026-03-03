@@ -2,15 +2,18 @@
 /**
   ******************************************************************************
   * @file    uart_cmd.c
-  * @brief   UART command interface implementation
+  * @brief   UART command interface for multi-motor test stand
   *          - Non-blocking RX via interrupt
-  *          - ASCII command protocol
+  *          - Status query commands
   ******************************************************************************
   */
 /* USER CODE END Header */
 
 #include "uart_cmd.h"
 #include "motor.h"
+#include "fan.h"
+#include "switch.h"
+#include "led.h"
 #include "main.h"
 #include "usart.h"
 #include <string.h>
@@ -20,7 +23,6 @@
 static volatile uint8_t rx_buffer[UART_RX_BUF_SIZE];
 static volatile uint8_t rx_index = 0;
 static volatile uint8_t cmd_ready = 0;
-static char tx_buffer[UART_TX_BUF_SIZE];
 
 /* Private function: Send response */
 static void uart_send_response(const char *response)
@@ -34,69 +36,29 @@ static void uart_execute_command(const char *cmd)
 {
     char response[UART_TX_BUF_SIZE];
 
-    /* Check command type */
-    if (cmd[0] == 'S' || cmd[0] == 's') {
-        /* Set speed: Sxxx (000-100) */
-        int speed = 0;
-        /* Limit input to 3 digits to prevent overflow */
-        if (strlen(cmd + 1) <= 3 && sscanf(cmd + 1, "%d", &speed) == 1) {
-            if (speed >= MOTOR_SPEED_MIN && speed <= MOTOR_SPEED_MAX) {
-                motor_set_speed((uint8_t)speed);
-                snprintf(response, sizeof(response), "OK SPEED %d", speed);
-            } else {
-                strcpy(response, "ERR RANGE");
-            }
-        } else {
-            strcpy(response, "ERR SYNTAX");
+    /* STATUS command - query all device states */
+    if (strncmp(cmd, "STATUS", 6) == 0 || strncmp(cmd, "status", 6) == 0) {
+        int len = 0;
+        len += snprintf(response + len, sizeof(response) - len, "MOTORS:");
+        for (int i = 0; i < MOTOR_COUNT; i++) {
+            motor_state_t s = motor_get_state(i);
+            const char *state_str = (s == MOTOR_FORWARD) ? "F" :
+                                    (s == MOTOR_REVERSE) ? "R" : "S";
+            len += snprintf(response + len, sizeof(response) - len, "%d=%s ", i + 1, state_str);
         }
+        len += snprintf(response + len, sizeof(response) - len, "FAN:%s",
+                        fan_is_running() ? "ON" : "OFF");
     }
-    else if (cmd[0] == 'F' || cmd[0] == 'f') {
-        /* Direction: F1=forward, F0=reverse */
-        if (cmd[1] == '1') {
-            if (motor_get_speed() <= MOTOR_DIR_THRESHOLD) {
-                motor_set_direction(MOTOR_DIR_FORWARD);
-                strcpy(response, "OK DIR FWD");
-            } else {
-                strcpy(response, "ERR DIR");
-            }
-        } else if (cmd[1] == '0') {
-            if (motor_get_speed() <= MOTOR_DIR_THRESHOLD) {
-                motor_set_direction(MOTOR_DIR_REVERSE);
-                strcpy(response, "OK DIR REV");
-            } else {
-                strcpy(response, "ERR DIR");
-            }
-        } else {
-            strcpy(response, "ERR SYNTAX");
-        }
+    /* HELP command */
+    else if (strncmp(cmd, "HELP", 4) == 0 || strncmp(cmd, "help", 4) == 0) {
+        strcpy(response, "Commands: STATUS, HELP, VERSION");
     }
-    else if (cmd[0] == 'B' || cmd[0] == 'b') {
-        /* Brake: B1=on, B0=off */
-        if (cmd[1] == '1') {
-            motor_set_brake(true);
-            strcpy(response, "OK BRAKE ON");
-        } else if (cmd[1] == '0') {
-            motor_set_brake(false);
-            strcpy(response, "OK BRAKE OFF");
-        } else {
-            strcpy(response, "ERR SYNTAX");
-        }
-    }
-    else if (strncmp(cmd, "STOP", 4) == 0 || strncmp(cmd, "stop", 4) == 0) {
-        /* Immediate stop */
-        motor_set_speed(0);
-        motor_set_brake(false);
-        strcpy(response, "OK STOP");
-    }
-    else if (strncmp(cmd, "STATUS", 6) == 0 || strncmp(cmd, "status", 6) == 0) {
-        /* Status query */
-        snprintf(response, sizeof(response), "SPD:%d DIR:%s BRK:%s",
-                 motor_get_speed(),
-                 motor_get_direction() ? "FWD" : "REV",
-                 motor_get_brake() ? "ON" : "OFF");
+    /* VERSION command */
+    else if (strncmp(cmd, "VERSION", 7) == 0 || strncmp(cmd, "version", 7) == 0) {
+        strcpy(response, "DC12CTR Multi-Motor Test Stand v2.0");
     }
     else {
-        strcpy(response, "ERR SYNTAX");
+        strcpy(response, "ERR Unknown. Send HELP for commands.");
     }
 
     uart_send_response(response);
@@ -110,19 +72,12 @@ void uart_cmd_init(void)
     rx_index = 0;
     cmd_ready = 0;
 
-    /* Send startup message to verify TX works */
-    const char *startup_msg = "DC12CTR Ready\r\n";
+    /* Send startup message */
+    const char *startup_msg = "DC12CTR Multi-Motor Test Stand v2.0\r\n";
     HAL_UART_Transmit(&huart2, (uint8_t *)startup_msg, strlen(startup_msg), 100);
 
-    /* Enable RX interrupt - check return value */
-    HAL_StatusTypeDef status = HAL_UART_Receive_IT(&huart2, (uint8_t *)rx_buffer, 1);
-    if (status == HAL_OK) {
-        const char *ok_msg = "RX Init OK\r\n";
-        HAL_UART_Transmit(&huart2, (uint8_t *)ok_msg, strlen(ok_msg), 100);
-    } else {
-        const char *err_msg = "RX Init FAILED\r\n";
-        HAL_UART_Transmit(&huart2, (uint8_t *)err_msg, strlen(err_msg), 100);
-    }
+    /* Enable RX interrupt */
+    HAL_UART_Receive_IT(&huart2, (uint8_t *)rx_buffer, 1);
 }
 
 /**
@@ -150,7 +105,7 @@ void uart_cmd_process(void)
         /* Re-enable UART interrupt */
         HAL_NVIC_EnableIRQ(USART2_IRQn);
 
-        /* Execute command (outside critical section) */
+        /* Execute command */
         uart_execute_command(cmd);
 
         /* Re-enable RX interrupt */
@@ -164,56 +119,45 @@ void uart_cmd_process(void)
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
     if (huart->Instance == USART2) {
-        /* Read the character that was just received */
-        uint8_t ch = rx_buffer[0];  /* HAL stored at buffer start */
+        uint8_t ch = rx_buffer[0];
 
-        /* Echo character back immediately */
+        /* Echo character back */
         HAL_UART_Transmit(&huart2, &ch, 1, 10);
 
-        /* Check for end of command */
         if (ch == '\r' || ch == '\n') {
             if (rx_index > 0) {
                 cmd_ready = 1;
-                /* Send marker to show command received */
-                HAL_UART_Transmit(&huart2, (uint8_t *)"[CMD]\r\n", 7, 10);
+                HAL_UART_Transmit(&huart2, (uint8_t *)"\r\n", 2, 10);
             }
-            /* Don't re-arm here - let uart_cmd_process handle it */
         } else if (ch == '\b' || ch == 0x7F) {
-            /* Backspace */
             if (rx_index > 0) {
                 rx_index--;
             }
             HAL_UART_Receive_IT(&huart2, (uint8_t *)rx_buffer, 1);
         } else {
-            /* Store character and advance */
             rx_index++;
             if (rx_index >= UART_RX_BUF_SIZE - 1) {
                 rx_index = 0;
             }
-            /* Re-arm for next character */
             HAL_UART_Receive_IT(&huart2, (uint8_t *)rx_buffer, 1);
         }
     }
 }
 
 /**
-  * @brief UART Error callback - re-arm receive on any error
+  * @brief UART Error callback
   */
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 {
     if (huart->Instance == USART2) {
-        /* Clear error flags and re-arm receive */
         if (huart->ErrorCode & HAL_UART_ERROR_ORE) {
             __HAL_UART_CLEAR_OREFLAG(huart);
         }
         if (huart->ErrorCode & HAL_UART_ERROR_FE) {
             __HAL_UART_CLEAR_FEFLAG(huart);
         }
-        if (huart->ErrorCode & HAL_UART_ERROR_NE) {
-            __HAL_UART_CLEAR_NEFLAG(huart);
-        }
         rx_index = 0;
         cmd_ready = 0;
-        HAL_UART_Receive_IT(&huart2, (uint8_t *)&rx_buffer[rx_index], 1);
+        HAL_UART_Receive_IT(&huart2, (uint8_t *)rx_buffer, 1);
     }
 }
