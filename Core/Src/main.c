@@ -25,6 +25,9 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "motor.h"
+#include "fan.h"
+#include "switch.h"
+#include "led.h"
 #include "uart_cmd.h"
 /* USER CODE END Includes */
 
@@ -46,7 +49,9 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-static uint32_t last_motor_update = 0;
+#define MAIN_LOOP_PERIOD_MS 10
+
+static uint32_t last_loop_tick = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -94,9 +99,18 @@ int main(void)
   MX_TIM4_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
+  /* Disable JTAG, keep SWD for debugging */
+  __HAL_RCC_AFIO_CLK_ENABLE();
+  __HAL_AFIO_REMAP_SWJ_NOJTAG();
+
+  /* Initialize modules */
+  switch_init();
   motor_init();
+  fan_init();
+  led_init();
   uart_cmd_init();
-  last_motor_update = HAL_GetTick();
+
+  last_loop_tick = HAL_GetTick();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -106,23 +120,34 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    /* Process UART commands (non-blocking) */
-    uart_cmd_process();
+    /* 10ms main loop */
+    if (HAL_GetTick() - last_loop_tick >= MAIN_LOOP_PERIOD_MS) {
+      last_loop_tick = HAL_GetTick();
 
-    /* Update motor state every 10ms */
-    if (HAL_GetTick() - last_motor_update >= 10) {
-      /* Read trigger inputs (LOW = active) */
-      bool fwd_trig = (HAL_GPIO_ReadPin(FWD_TRIG_GPIO_Port, FWD_TRIG_Pin) == GPIO_PIN_RESET);
-      bool rev_trig = (HAL_GPIO_ReadPin(REV_TRIG_GPIO_Port, REV_TRIG_Pin) == GPIO_PIN_RESET);
+      /* 1. Read switch states (with debounce) */
+      switch_update_all();
 
-      /* Apply manual control logic */
-      motor_manual_control(fwd_trig, rev_trig);
+      /* 2. Update motor states based on switches */
+      for (uint8_t i = 0; i < MOTOR_COUNT; i++) {
+        switch_state_t sw = switch_get_state(i);
+        motor_state_t ms = (sw == SWITCH_FORWARD) ? MOTOR_FORWARD :
+                           (sw == SWITCH_REVERSE) ? MOTOR_REVERSE :
+                           MOTOR_STOP;
+        motor_set_state(i, ms);
+      }
 
-      /* Update motor state (soft ramp) */
-      motor_update();
+      /* 3. Update fan state */
+      fan_set_state(switch_get_state(SWITCH_ID_FAN) == SWITCH_FORWARD);
 
-      last_motor_update = HAL_GetTick();
+      /* 4. Update LED indicators */
+      for (uint8_t i = 0; i < MOTOR_COUNT; i++) {
+        led_set(i, motor_is_running(i));
+      }
+      led_set(LED_ID_FAN, fan_is_running());
     }
+
+    /* 5. Process UART commands (non-blocking) */
+    uart_cmd_process();
   }
   /* USER CODE END 3 */
 }
