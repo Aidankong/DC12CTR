@@ -1,5 +1,9 @@
 # DC12CTR Motor Control Implementation Plan
 
+> **Status: SUPERSEDED** - This single-motor version has been replaced by the [Multi-Motor Test Stand](2026-03-03-multi-motor-test-stand-impl.md) implementation.
+
+> **Note:** This document is retained for historical reference. The current implementation supports 3 motors + 1 fan.
+
 > **Status: COMPLETED** (2026-02-26)
 
 **Goal:** Implement a production-ready DC motor control firmware with 20kHz PWM, soft ramp, direction/brake control, UART command interface, and manual GPIO trigger control.

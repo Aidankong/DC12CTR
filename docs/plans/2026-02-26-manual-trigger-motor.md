@@ -1,6 +1,8 @@
 # Manual Trigger Motor Control Implementation Plan
 
-> **Status: COMPLETED** (2026-02-26)
+> **Note:** This single-motor implementation has been superseded by the [Multi-Motor Test Stand](2026-03-03-multi-motor-test-stand-impl.md) which uses toggle switches with debounce for 3 motors + 1 fan.
+
+> **Status: COMPLETED** (2026-02-26) - SUPERSEDED
 
 **Goal:** Add manual GPIO trigger inputs (PB3/PB4) to control motor forward/reverse at 50% duty cycle with low-level active triggers.
 

@@ -1,8 +1,8 @@
 # Agent 开发经验与避坑指南
 
-**项目:** DC12CTR 电机控制固件
+**项目:** DC12CTR 多电机测试台控制器
 **平台:** STM32F103C8T6
-**日期:** 2026-02-26
+**日期:** 2026-03-03
 
 本文档总结了在 DC12CTR 项目开发过程中遇到的问题、踩过的坑和解决方案，供其他 Agent 在类似项目中参考学习。
 
@@ -446,6 +446,106 @@ arm-none-eabi-size build/Debug/DC12CTR.elf
 
 ---
 
-**文档版本:** 1.0
-**最后更新:** 2026-02-26
+**文档版本:** 2.0
+**最后更新:** 2026-03-03
 **贡献者:** Claude (subagent-driven-development)
+
+---
+
+## 10. 多电机扩展经验
+
+### 10.1 模块化设计
+
+**经验:** 从单电机扩展到多电机时，模块化设计是关键。
+
+**推荐架构:**
+```
+Core/
+├── Inc/
+│   ├── motor.h     # 电机控制 API（支持多电机）
+│   ├── fan.h       # 风扇控制 API
+│   ├── switch.h    # 开关输入 API（带去抖动）
+│   └── led.h       # LED 控制 API
+└── Src/
+    ├── motor.c     # 电机数组实现
+    ├── fan.c       # 风扇独立实现
+    ├── switch.c    # 开关去抖动实现
+    └── led.c       # LED 数组实现
+```
+
+**教训:** 每个功能独立模块，便于测试和维护。
+
+### 10.2 定时器资源分配
+
+**坑:** STM32F103C8T6 定时器有限，需要合理分配。
+
+**解决方案:**
+```
+TIM1 - 保留（高级定时器）
+TIM2 - 2号、3号电机 PWM（CH1, CH2）
+TIM3 - 1号电机 PWM（CH1）
+TIM4 - 风扇 PWM（CH2）
+```
+
+**教训:** 规划引脚时先检查定时器通道冲突。
+
+### 10.3 JTAG 引脚复用
+
+**坑:** PB3、PB4 默认是 JTAG 引脚，需要释放用于 GPIO。
+
+**解决方案:**
+```c
+void MX_GPIO_Init(void) {
+    // 禁用 JTAG，保留 SWD
+    __HAL_RCC_AFIO_CLK_ENABLE();
+    __HAL_AFIO_REMAP_SWJ_NOJTAG();
+    // ... 其余 GPIO 初始化
+}
+```
+
+**教训:** 使用 PB3/PB4/PA15/PA13/PA14 时注意 JTAG/SWD 复用。
+
+### 10.4 4 线 PWM 风扇
+
+**经验:** 4 线 PWM 风扇需要特定频率。
+
+**规格:**
+- PWM 频率: 25kHz（标准）
+- 占空比: 直接对应转速（80% = 80% 转速）
+- Active-High 逻辑（与电机 Active-Low 相反）
+
+**计算:**
+```c
+// 25kHz PWM
+// ARR = 72MHz / 25kHz - 1 = 2879
+// CCR = ARR × duty% / 100 (Active-High)
+```
+
+### 10.5 开关去抖动
+
+**经验:** 机械开关需要软件去抖动。
+
+**实现:**
+```c
+#define DEBOUNCE_THRESHOLD 3  // 30ms (3 × 10ms)
+
+void switch_update_all(void) {
+    for (uint8_t i = 0; i < SWITCH_COUNT; i++) {
+        // 读取原始状态
+        switch_state_t raw_state = read_raw_state(i);
+
+        // 去抖动逻辑
+        if (raw_state != sw->last_raw_state) {
+            sw->debounce_count = 0;
+            sw->last_raw_state = raw_state;
+        } else if (sw->debounce_count < DEBOUNCE_THRESHOLD) {
+            sw->debounce_count++;
+            if (sw->debounce_count >= DEBOUNCE_THRESHOLD) {
+                sw->stable_state = raw_state;  // 状态稳定
+            }
+        }
+    }
+}
+```
+
+**教训:** 连续 3 次采样相同才认为状态稳定。

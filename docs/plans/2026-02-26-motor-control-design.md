@@ -1,5 +1,7 @@
 # DC12CTR Motor Control Design Document
 
+> **Note:** This is the original single-motor design. For the current multi-motor test stand design, see [Multi-Motor Test Stand Design](2026-03-03-multi-motor-test-stand-design.md).
+
 **Date:** 2026-02-26
 **Target MCU:** STM32F103C8T6
 **Motor Module:** CDM MOTOR BL290-011 12VDC
